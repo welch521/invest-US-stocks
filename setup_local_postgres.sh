@@ -37,9 +37,21 @@ DB_USER="$(printf '%s\n' "${PARSED}" | sed -n '3p')"
 DB_PASSWORD="$(printf '%s\n' "${PARSED}" | sed -n '4p')"
 DB_NAME="$(printf '%s\n' "${PARSED}" | sed -n '5p')"
 
+# Superuser bootstrap differs per OS:
+#   - macOS/Homebrew: the current user is a superuser reachable over TCP.
+#   - Linux: the "postgres" superuser is reachable over the local socket (peer auth).
+OS_NAME="$(uname -s)"
+if [ "${OS_NAME}" = "Linux" ]; then
+  PSQL_SUPER=(sudo -u postgres psql -p "${DB_PORT}")
+  CREATEDB_SUPER=(sudo -u postgres createdb -p "${DB_PORT}")
+else
+  PSQL_SUPER=(psql -h "${DB_HOST}" -p "${DB_PORT}")
+  CREATEDB_SUPER=(createdb -h "${DB_HOST}" -p "${DB_PORT}")
+fi
+
 echo "Preparing PostgreSQL role and database on ${DB_HOST}:${DB_PORT}"
 
-psql -h "${DB_HOST}" -p "${DB_PORT}" postgres <<SQL
+"${PSQL_SUPER[@]}" postgres <<SQL
 DO \$\$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '${DB_USER}') THEN
@@ -51,16 +63,16 @@ END
 \$\$;
 SQL
 
-if ! psql -h "${DB_HOST}" -p "${DB_PORT}" postgres -tAc "SELECT 1 FROM pg_database WHERE datname = '${DB_NAME}'" | grep -q 1; then
-  createdb -h "${DB_HOST}" -p "${DB_PORT}" -O "${DB_USER}" "${DB_NAME}"
+if ! "${PSQL_SUPER[@]}" postgres -tAc "SELECT 1 FROM pg_database WHERE datname = '${DB_NAME}'" | grep -q 1; then
+  "${CREATEDB_SUPER[@]}" -O "${DB_USER}" "${DB_NAME}"
 fi
 
-psql -h "${DB_HOST}" -p "${DB_PORT}" postgres <<SQL
+"${PSQL_SUPER[@]}" postgres <<SQL
 ALTER DATABASE "${DB_NAME}" OWNER TO "${DB_USER}";
 GRANT ALL PRIVILEGES ON DATABASE "${DB_NAME}" TO "${DB_USER}";
 SQL
 
-psql -h "${DB_HOST}" -p "${DB_PORT}" "${DB_NAME}" <<SQL
+"${PSQL_SUPER[@]}" "${DB_NAME}" <<SQL
 ALTER SCHEMA public OWNER TO "${DB_USER}";
 GRANT ALL ON SCHEMA public TO "${DB_USER}";
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO "${DB_USER}";
