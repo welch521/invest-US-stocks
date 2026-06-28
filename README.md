@@ -98,6 +98,22 @@ DATABASE_URL=postgresql://market_user:market_password@postgres:5432/market_termi
 
 如果系统级依赖缺失且脚本无法自行安装，它会在对应步骤停下并给出明确提示。
 
+## 推送到 GitHub
+
+这个环境不能在项目根目录创建标准 `.git/`，所以本地 Git 元数据被放在 `deploy/repo-git/`。
+
+如果你要在自己本机终端推送到 GitHub，直接运行：
+
+```bash
+./deploy/push_to_github.sh
+```
+
+默认远端是：
+
+```bash
+https://github.com/welch521/invest-US-stocks.git
+```
+
 ## 一键构建
 
 ```bash
