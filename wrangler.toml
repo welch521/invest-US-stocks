@@ -1,0 +1,6 @@
+name = "us-market-report-site"
+compatibility_date = "2026-06-24"
+pages_build_output_dir = "site_dist"
+
+[vars]
+SITE_CNAME = ""

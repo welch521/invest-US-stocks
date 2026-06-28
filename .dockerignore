@@ -1,0 +1,15 @@
+.git
+.github
+.DS_Store
+site_dist
+deploy_bundle
+desktop_export_skills
+apps/web/node_modules
+apps/web/.next
+__pycache__
+.pycache_local
+*.pyc
+launchd_stderr.log
+launchd_stdout.log
+email_push.log
+feishu_push.log
